@@ -16,3 +16,6 @@ refs/
 # Processed binary caches
 outputs/processed/*.parquet
 
+
+# Submission archives
+*.zip
