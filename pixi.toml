@@ -10,6 +10,9 @@ audit = "python src/audit_data.py"
 fetch = "python src/01_fetch_external.py"
 analyze = "python src/02_qc_and_climatology.py"
 figures = "python src/03_generate_figures.py"
+web-data = "python src/04_export_web_data.py"
+web-build = { cmd = "npm run build", cwd = "web" }
+web = { cmd = "npm run preview -- --port 4173", cwd = "web" }
 
 [dependencies]
 python = ">=3.15.3,<3.16"

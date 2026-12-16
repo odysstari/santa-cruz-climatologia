@@ -19,3 +19,7 @@ outputs/processed/*.parquet
 
 # Submission archives
 *.zip
+
+# Web build & dependencies
+web/node_modules/
+web/dist/
