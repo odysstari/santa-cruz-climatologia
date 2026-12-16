@@ -1,0 +1,18 @@
+# pixi environments
+.pixi/*
+!.pixi/config.toml
+
+# Python
+__pycache__/
+*.py[cod]
+
+# Large raw & cached external data (keep data/README.md tracked)
+data/iem_metar/
+data/noaa_gsod/
+data/qcdata_aux/
+data/external/
+refs/
+
+# Processed binary caches
+outputs/processed/*.parquet
+
