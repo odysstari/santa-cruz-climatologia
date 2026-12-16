@@ -416,72 +416,93 @@ def fig03_climographs():
 
 
 # ==============================================================================
-# FIG 04: Interannual Time Series, Anomalies & Trends (1980-2025)
+# FIG 04: Interannual Time Series, Anomalies, ENSO Shading & 2026* Provisional
 # ==============================================================================
 def fig04_interannual_anomalies():
     reg = pd.read_csv(PROC / "regional_senamhi_annual.csv")
     mer = pd.read_csv(PROC / "merra2_scz_annual.csv")
+    oni_yr = pd.read_csv(PROC / "oni_annual_summary.csv")
+    m26 = pd.read_csv(PROC / "monitoring_2026.csv")
     hl = json.loads((PROC / "headline_stats.json").read_text())
 
-    fig, (ax1, ax2) = plt.subplots(2, 1, figsize=(11.0, 6.8), sharex=True, gridspec_kw={"hspace": 0.22})
+    fig, (ax1, ax2) = plt.subplots(2, 1, figsize=(11.2, 7.1), sharex=True, gridspec_kw={"hspace": 0.24})
+
+    # Shade El Nino / La Nina years subtly in background of both panels
+    for r in oni_yr.itertuples():
+        if r.phase_yr == "El Niño":
+            for ax in (ax1, ax2):
+                ax.axvspan(r.year - 0.45, r.year + 0.45, color="#FADBD8", alpha=0.35, zorder=0)
+        elif r.phase_yr == "La Niña":
+            for ax in (ax1, ax2):
+                ax.axvspan(r.year - 0.45, r.year + 0.45, color="#D6EAF8", alpha=0.35, zorder=0)
 
     # Panel A: Temperature anomalies
     yrs = reg["year"].values
     tan = reg["tmean_anom"].values
     colors_t = [C_RED if v >= 0 else C_BLUE for v in tan]
-    ax1.bar(yrs, tan, color=colors_t, alpha=0.75, width=0.72, label="Anomalía $T_{\\mathrm{media}}$ SENAMHI (9 est.)")
-    ax1.axhline(0, color="#333333", lw=0.8)
+    ax1.bar(yrs, tan, color=colors_t, alpha=0.80, width=0.68, zorder=2, label="Anomalía $T_{\\mathrm{media}}$ SENAMHI (9 est., 1980–2025)")
+    ax1.axhline(0, color="#333333", lw=0.8, zorder=1)
 
-    # 5-yr rolling mean of Tmax & Tmin anomalies + MERRA-2
-    ax1.plot(yrs, reg["tmax_anom"].rolling(5, center=True, min_periods=3).mean(), color="#922B21", lw=1.6, ls="--", label="$T_{\\max}$ (media móvil 5 años)")
-    ax1.plot(yrs, reg["tmin_anom"].rolling(5, center=True, min_periods=3).mean(), color="#1B4F72", lw=1.6, ls=":", label="$T_{\\min}$ (media móvil 5 años)")
-    ax1.plot(mer["year"], mer["t2m_anom"], color="#2C3E50", lw=1.4, marker=".", ms=3.5, alpha=0.85, label="Anomalía $T_{2\\mathrm{m}}$ MERRA-2 (SCZ)")
+    ax1.plot(yrs, reg["tmax_anom"].rolling(5, center=True, min_periods=3).mean(), color="#922B21", lw=1.6, ls="--", zorder=3, label="$T_{\\max}$ (media móvil 5 años)")
+    ax1.plot(yrs, reg["tmin_anom"].rolling(5, center=True, min_periods=3).mean(), color="#1B4F72", lw=1.6, ls=":", zorder=3, label="$T_{\\min}$ (media móvil 5 años)")
+    ax1.plot(mer["year"], mer["t2m_anom"], color="#2C3E50", lw=1.35, marker=".", ms=3.5, alpha=0.85, zorder=4, label="Anomalía $T_{2\\mathrm{m}}$ MERRA-2 (1981–2025)")
 
-    # Theil-Sen trend line
+    # 2026* provisional markers (MERRA-2 Jan-Nov and SLVR METAR Jan-Dec 15)
+    t26_merra = float(m26.loc[m26["month"] <= 11, "merra_t_anom"].mean())
+    t26_slvr = float(m26["slvr_t_anom"].mean())
+    ax1.scatter([2026], [t26_merra], marker="*", s=110, color="#E74C3C", edgecolors="black", lw=0.7, zorder=6, label=f"2026* prov. MERRA-2 Ene–Nov ({t26_merra:+.2f} °C)")
+    ax1.scatter([2026], [t26_slvr], marker="D", s=42, color="#F39C12", edgecolors="black", lw=0.7, zorder=6, label=f"2026* prov. Viru Viru METAR ({t26_slvr:+.2f} °C)")
+
     res_t = stats.theilslopes(tan, yrs)
-    ax1.plot(yrs, res_t.intercept + res_t.slope * yrs, color="black", lw=2.0,
-             label=f"Tendencia Sen: +{res_t.slope*10:.2f} °C/década ($p<0.0001$)")
+    ax1.plot(yrs, res_t.intercept + res_t.slope * yrs, color="black", lw=2.0, zorder=5,
+             label=f"Tendencia Sen: +{res_t.slope*10:.2f} °C/déc. ($p<0.0001$)")
 
-    # Annotate warmest and coldest years
-    ax1.annotate("2023 (+1.26 °C)\nAño más cálido", xy=(2023, 1.26), xytext=(2013.0, 1.48),
-                 fontsize=8.0, fontweight="bold", color=C_RED,
+    ax1.annotate("2023 (+1.26 °C)\nEl Niño / más cálido", xy=(2023, 1.26), xytext=(2016.2, 1.82),
+                 fontsize=7.8, fontweight="bold", color=C_RED,
                  arrowprops=dict(arrowstyle="->", color=C_RED, lw=0.9))
-    ax1.annotate("1992 (−0.81 °C)\nAño más frío", xy=(1992, -0.81), xytext=(1982.5, -1.25),
-                 fontsize=8.0, fontweight="bold", color=C_BLUE,
+    ax1.annotate("1992 (−0.81 °C)\nMás frío", xy=(1992, -0.81), xytext=(1983.5, -1.25),
+                 fontsize=7.8, fontweight="bold", color=C_BLUE,
                  arrowprops=dict(arrowstyle="->", color=C_BLUE, lw=0.9))
 
-    ax1.set_ylim(-1.48, 1.88)
+    # Shading legend swatches added cleanly
+    h1, l1 = ax1.get_legend_handles_labels()
+    h1 += [Patch(fc="#FADBD8", alpha=0.6, label="Años El Niño"), Patch(fc="#D6EAF8", alpha=0.6, label="Años La Niña")]
+    l1 += ["Años El Niño", "Años La Niña"]
+    ax1.set_ylim(-1.50, 2.28)
     ax1.set_ylabel("Anomalía térmica (°C)\nresp. a 1991–2020")
-    ax1.set_title("(a) Evolución interanual y anomalías de temperatura en Santa Cruz (1980–2025)")
-    ax1.grid(True, alpha=0.55)
-    ax1.legend(loc="upper left", ncol=2, fontsize=7.6)
+    ax1.set_title("(a) Evolución interanual de temperatura, fases ENOS y avance 2026* (1980–2026)")
+    ax1.grid(True, alpha=0.5)
+    ax1.legend(h1, l1, loc="upper left", ncol=2, fontsize=6.8)
 
     # Panel B: Precipitation anomalies (%)
     pan = reg["prcp_anom_pct"].values
     colors_p = [C_TEAL if (np.isfinite(v) and v >= 0) else "#B9770E" for v in pan]
-    ax2.bar(yrs, pan, color=colors_p, alpha=0.78, width=0.72, label="Anomalía precipitación SENAMHI (9 est.)")
-    ax2.axhline(0, color="#333333", lw=0.8)
-    ax2.plot(mer["year"], mer["prcp_anom_pct"], color="#2C3E50", lw=1.4, marker=".", ms=3.5, alpha=0.85, label="Anomalía precipitación MERRA-2 (SCZ)")
+    ax2.bar(yrs, pan, color=colors_p, alpha=0.80, width=0.68, zorder=2, label="Anomalía precipitación SENAMHI (9 est., 1980–2025)")
+    ax2.axhline(0, color="#333333", lw=0.8, zorder=1)
+    ax2.plot(mer["year"], mer["prcp_anom_pct"], color="#2C3E50", lw=1.35, marker=".", ms=3.5, alpha=0.85, zorder=4, label="Anomalía precipitación MERRA-2 (1981–2025)")
+
+    p26_merra = float(m26.loc[m26["month"] <= 11, "merra_p_anom_pct"].mean())
+    ax2.scatter([2026], [p26_merra], marker="*", s=110, color=C_TEAL, edgecolors="black", lw=0.7, zorder=6, label=f"2026* prov. MERRA-2 Ene–Nov ({p26_merra:+.1f} %)")
 
     ok_p = np.isfinite(pan)
     res_p = stats.theilslopes(pan[ok_p], yrs[ok_p])
-    ax2.plot(yrs, res_p.intercept + res_p.slope * yrs, color="black", lw=2.0,
+    ax2.plot(yrs, res_p.intercept + res_p.slope * yrs, color="black", lw=2.0, zorder=5,
              label=f"Tendencia Sen: {hl['regional_senamhi']['trend_prcp_dec_mm']:.1f} mm/déc. ({res_p.slope*10:.1f} %/déc., $p=0.0001$)")
 
-    ax2.annotate("1982 (+54.7 %)\nAño más lluvioso", xy=(1982, 54.7), xytext=(1986.2, 48.0),
-                 fontsize=8.0, fontweight="bold", color="#0E6251",
+    ax2.annotate("1982 (+54.7 %)\nMás lluvioso", xy=(1982, 54.7), xytext=(1986.2, 48.0),
+                 fontsize=7.8, fontweight="bold", color="#0E6251",
                  arrowprops=dict(arrowstyle="->", color="#0E6251", lw=0.9))
-    ax2.annotate("2024 (−38.4 %)\nAño más seco", xy=(2024, -38.4), xytext=(2013.0, -47.0),
-                 fontsize=8.0, fontweight="bold", color="#935116",
+    ax2.annotate("2024 (−38.4 %)\nEl Niño / más seco", xy=(2024, -38.4), xytext=(2013.2, -47.0),
+                 fontsize=7.8, fontweight="bold", color="#935116",
                  arrowprops=dict(arrowstyle="->", color="#935116", lw=0.9))
 
     ax2.set_ylim(-55, 72)
-    ax2.set_xlim(1979, 2026)
-    ax2.set_xlabel("Año")
+    ax2.set_xlim(1979, 2027.2)
+    ax2.set_xlabel("Año (*2026 provisional: MERRA-2 Ene–Nov y Viru Viru METAR hasta 15 dic)")
     ax2.set_ylabel("Anomalía pluviométrica (%)\nresp. a 1991–2020")
-    ax2.set_title("(b) Evolución interanual y anomalías de precipitación acumulada (1980–2025)")
-    ax2.grid(True, alpha=0.55)
-    ax2.legend(loc="upper right", ncol=1, fontsize=7.6)
+    ax2.set_title("(b) Evolución interanual de precipitación acumulada y fases ENOS (1980–2026)")
+    ax2.grid(True, alpha=0.5)
+    ax2.legend(loc="upper right", ncol=1, fontsize=7.4)
 
     fig.savefig(FIG_DIR / "fig04_series_anomalias_interanual.png")
     plt.close(fig)
@@ -637,7 +658,7 @@ def fig06_wind_roses_seasonal():
     bin_labels = ["0.5–2 m/s", "2–4 m/s", "4–6 m/s", "6–9 m/s", "> 9 m/s"]
     bin_colors = ["#A9CCE3", "#5499C7", "#1F618D", "#E67E22", "#C0392B"]
     handles = [Patch(fc=c, ec="white", label=l) for c, l in zip(bin_colors, bin_labels)]
-    fig.legend(handles=handles, loc="lower center", ncol=5, bbox_to_anchor=(0.5, -0.05), fontsize=8.5, title="Velocidad del viento (Viru Viru, 1985–2025, 24 h)", title_fontsize=8.8)
+    fig.legend(handles=handles, loc="lower center", ncol=5, bbox_to_anchor=(0.5, -0.05), fontsize=8.5, title="Velocidad del viento (Viru Viru, 1985–2026, 24 h)", title_fontsize=8.8)
     fig.savefig(FIG_DIR / "fig06_rosas_viento_estacionales.png")
     plt.close(fig)
     print("  [ok] fig06_rosas_viento_estacionales.png")
@@ -661,7 +682,7 @@ def fig07_wind_roses_spatial():
     bin_labels = ["0.5–2 m/s", "2–4 m/s", "4–6 m/s", "6–9 m/s", "> 9 m/s"]
     bin_colors = ["#A9CCE3", "#5499C7", "#1F618D", "#E67E22", "#C0392B"]
     handles = [Patch(fc=c, ec="white", label=l) for c, l in zip(bin_colors, bin_labels)]
-    fig.legend(handles=handles, loc="lower center", ncol=5, bbox_to_anchor=(0.5, -0.05), fontsize=8.5, title="Velocidad del viento (régimen anual METAR, 1980–2025)", title_fontsize=8.8)
+    fig.legend(handles=handles, loc="lower center", ncol=5, bbox_to_anchor=(0.5, -0.05), fontsize=8.5, title="Velocidad del viento (régimen anual METAR, 1980–2026)", title_fontsize=8.8)
     fig.savefig(FIG_DIR / "fig07_rosas_viento_espacial.png")
     plt.close(fig)
     print("  [ok] fig07_rosas_viento_espacial.png")
@@ -740,50 +761,61 @@ def fig08_diurnal_cycle():
 
 
 # ==============================================================================
-# FIG 09: Climate Indices (ETCCDI Extremes + ENSO ONI Teleconnection)
+# FIG 09: Integrated ENOS Analysis: Extremes, Wind-SALLJ Modulation & 2026 Evolution
 # ==============================================================================
 def fig09_indices_and_enso():
     et = pd.read_csv(PROC / "etccdi_regional_annual.csv")
     et_tr = pd.read_csv(PROC / "etccdi_regional_trends.csv").set_index("index")
     enso = pd.read_csv(PROC / "enso_seasonal_senamhi.csv")
-    esum = pd.read_csv(PROC / "enso_teleconnection_summary.csv").set_index("season")
+    ew = pd.read_csv(PROC / "enso_wind_slvr.csv").set_index("season")
+    m26 = pd.read_csv(PROC / "monitoring_2026.csv")
 
-    fig, axes = plt.subplots(2, 2, figsize=(11.4, 7.4), gridspec_kw={"wspace": 0.28, "hspace": 0.32})
+    fig, axes = plt.subplots(2, 2, figsize=(11.6, 7.6), gridspec_kw={"wspace": 0.28, "hspace": 0.34})
     yrs = et["year"].values
 
-    # (a) Thermal extremes: SU35 & TX90p
+    # (a) Thermal & Pluvial Extremes (SU35 and R20mm)
     ax = axes[0, 0]
     ax2 = ax.twinx()
-    ax.bar(yrs, et["SU35"], color="#F5B041", alpha=0.65, width=0.72, label=f"SU35 (+{et_tr.loc['SU35','slope_dec']:.1f} d/déc., p<0.001)")
+    ax.bar(yrs, et["SU35"], color="#F5B041", alpha=0.68, width=0.72, label=f"SU35 (+{et_tr.loc['SU35','slope_dec']:.1f} d/déc., p<0.001)")
     res_su = stats.theilslopes(et["SU35"], yrs)
     ax.plot(yrs, res_su.intercept + res_su.slope * yrs, color="#B9770E", lw=1.8)
-    ax2.plot(yrs, et["TX90p"], color=C_RED, lw=1.8, marker=".", ms=3.5, label=f"TX90p (+{et_tr.loc['TX90p','slope_dec']:.1f} %/déc., p<0.001)")
+    ax2.plot(yrs, et["R20mm"], color=C_BLUE, lw=1.8, marker=".", ms=3.5, label=f"R20mm ({et_tr.loc['R20mm','slope_dec']:.2f} d/déc., p<0.001)")
     ax.set_ylabel("SU35: días con $T_{\\max} \\geq 35\\,^\\circ$C", color="#935116")
-    ax2.set_ylabel("TX90p: días cálidos > P90 (%)", color=C_RED)
-    ax.set_xlabel("Año")
-    ax.set_title("(a) Índices extremos térmicos (SU35 y TX90p)")
+    ax2.set_ylabel("R20mm: días con lluvia ≥ 20 mm", color=C_BLUE)
+    ax.set_xlabel("Año (1980–2025)")
+    ax.set_title("(a) Extremos ETCCDI: SU35 y R20mm (1980–2025)")
+    ax.set_ylim(0, 108)
+    ax2.set_ylim(6, 33)
     ax.grid(True, alpha=0.45)
     h1, l1 = ax.get_legend_handles_labels()
     h2, l2 = ax2.get_legend_handles_labels()
-    ax.legend(h1 + h2, l1 + l2, loc="upper left", fontsize=7.5)
+    ax.legend(h1 + h2, l1 + l2, loc="upper left", fontsize=7.4)
 
-    # (b) Pluvial extremes: R20mm & CDD
+    # (b) ENOS Modulation of Viru Viru Wind Regimes (NW-N SALLJ vs S-SE Surazos)
     ax = axes[0, 1]
-    ax2 = ax.twinx()
-    ax.bar(yrs, et["R20mm"], color="#5499C7", alpha=0.68, width=0.72, label=f"R20mm ({et_tr.loc['R20mm','slope_dec']:.2f} d/déc., p<0.001)")
-    res_r20 = stats.theilslopes(et["R20mm"], yrs)
-    ax.plot(yrs, res_r20.intercept + res_r20.slope * yrs, color=C_BLUE, lw=1.8)
-    ax2.plot(yrs, et["CDD"], color="#6E2C00", lw=1.6, ls="--", marker=".", ms=3.2, label=f"CDD (media={et_tr.loc['CDD','mean_91_20']:.0f} días)")
-    ax.set_ylabel("R20mm: días con P ≥ 20 mm", color=C_BLUE)
-    ax2.set_ylabel("CDD: máx. racha seca (días)", color="#6E2C00")
-    ax.set_xlabel("Año")
-    ax.set_title("(b) Índices extremos pluviométricos (R20mm y CDD)")
-    ax.grid(True, alpha=0.45)
-    h1, l1 = ax.get_legend_handles_labels()
-    h2, l2 = ax2.get_legend_handles_labels()
-    ax.legend(h1 + h2, l1 + l2, loc="upper right", fontsize=7.5)
+    seas_order = ["DEF", "MAM", "JJA", "SON"]
+    x = np.arange(4)
+    w = 0.20
+    ax.bar(x - 1.5*w, [ew.loc[s, "nw_en"] for s in seas_order], width=w, color=C_RED, alpha=0.88, label="SALLJ NO–N (El Niño)")
+    ax.bar(x - 0.5*w, [ew.loc[s, "nw_ln"] for s in seas_order], width=w, color="#F1948A", alpha=0.88, hatch="//", edgecolor=C_RED, lw=0.5, label="SALLJ NO–N (La Niña)")
+    ax.bar(x + 0.5*w, [ew.loc[s, "s_en"] for s in seas_order], width=w, color=C_BLUE, alpha=0.88, label="Surazos S–SE (El Niño)")
+    ax.bar(x + 1.5*w, [ew.loc[s, "s_ln"] for s in seas_order], width=w, color="#85C1E9", alpha=0.88, hatch="//", edgecolor=C_BLUE, lw=0.5, label="Surazos S–SE (La Niña)")
+    for i, s in enumerate(seas_order):
+        if ew.loc[s, "p_nw"] < 0.01:
+            ax.text(i - w, max(ew.loc[s, "nw_en"], ew.loc[s, "nw_ln"]) + 1.6, "**", ha="center", fontsize=9, fontweight="bold", color=C_RED)
+        elif ew.loc[s, "p_nw"] < 0.05:
+            ax.text(i - w, max(ew.loc[s, "nw_en"], ew.loc[s, "nw_ln"]) + 1.6, "*", ha="center", fontsize=9, fontweight="bold", color=C_RED)
+        if ew.loc[s, "p_s"] < 0.01:
+            ax.text(i + w, max(ew.loc[s, "s_en"], ew.loc[s, "s_ln"]) + 1.6, "**", ha="center", fontsize=9, fontweight="bold", color=C_BLUE)
+    ax.set_xticks(x)
+    ax.set_xticklabels(["DEF\n(Verano)", "MAM\n(Otoño)", "JJA\n(Invierno)", "SON\n(Primav.)"])
+    ax.set_ylim(0, 86)
+    ax.set_ylabel("Frecuencia horaria en Viru Viru (%)")
+    ax.set_title("(b) Viento en Viru Viru según fase ENOS (1985–2026)")
+    ax.grid(True, axis="y", alpha=0.5)
+    ax.legend(loc="upper right", ncol=2, fontsize=6.9)
 
-    # (c) ENSO ONI vs DEF Temperature Anomaly Scatter
+    # (c) ENSO ONI vs DEF Temperature Anomaly Scatter (1980-2026)
     ax = axes[1, 0]
     def_df = enso[enso["season"] == "DEF"]
     phase_c = {"El Niño": C_RED, "Neutro": C_GRAY, "La Niña": C_BLUE}
@@ -796,37 +828,40 @@ def fig09_indices_and_enso():
     ax.axvline(0.5, color=C_RED, ls=":", lw=0.8, alpha=0.6)
     ax.axvline(-0.5, color=C_BLUE, ls=":", lw=0.8, alpha=0.6)
     ax.axhline(0, color="#666666", lw=0.7)
-    # Highlight extreme El Nino years (1998, 2016, 2024)
-    for yr_hl in [1998, 2016, 2024]:
+    for yr_hl, dx, dy in [(1998, 0.06, 0.03), (2016, 0.06, 0.03), (2024, 0.06, 0.03), (2026, -0.32, 0.08)]:
         r_hl = def_df[def_df["seas_year"] == yr_hl]
         if len(r_hl):
-            ax.annotate(str(yr_hl), (r_hl["oni"].iloc[0] + 0.06, r_hl["tmean_anom"].iloc[0] + 0.04), fontsize=7.5, fontweight="bold", color=C_RED)
+            col_a = C_RED if yr_hl != 2026 else C_DARK
+            ax.annotate(str(yr_hl), (r_hl["oni"].iloc[0] + dx, r_hl["tmean_anom"].iloc[0] + dy), fontsize=7.5, fontweight="bold", color=col_a)
     ax.set_xlim(-2.0, 2.95)
     ax.set_xlabel("Índice Oceánico de El Niño — ONI (DEF, °C)")
     ax.set_ylabel("Anomalía $T_{\\mathrm{media}}$ DEF en Santa Cruz (°C)")
-    ax.set_title("(c) Teleconexión ENOS–temperatura en verano (DEF)")
+    ax.set_title("(c) Teleconexión ENOS–temperatura en verano (DEF, 1980–2026)")
     ax.grid(True, alpha=0.55)
-    ax.legend(loc="upper left", fontsize=7.5)
+    ax.legend(loc="upper left", fontsize=7.4)
 
-    # (d) Seasonal Composite Temperature Anomalies by ENSO Phase
+    # (d) Live 2026 Monthly Evolution: ONI Surge + Santa Cruz Thermal Response
     ax = axes[1, 1]
-    seas_order = ["DEF", "MAM", "JJA", "SON"]
-    x = np.arange(4)
-    w = 0.25
-    ax.bar(x - w, [esum.loc[s, "t_elnino"] for s in seas_order], width=w, color=C_RED, alpha=0.85, label="El Niño (ONI ≥ +0.5)")
-    ax.bar(x, [esum.loc[s, "t_neutro"] for s in seas_order], width=w, color=C_GRAY, alpha=0.75, label="Neutro")
-    ax.bar(x + w, [esum.loc[s, "t_lanina"] for s in seas_order], width=w, color=C_BLUE, alpha=0.85, label="La Niña (ONI ≤ −0.5)")
-    ax.axhline(0, color="#333333", lw=0.8)
-    for i, s in enumerate(seas_order):
-        r_val = esum.loc[s, "r_oni_tmean"]
-        ax.text(i, 0.56, f"r={r_val:+.2f}", ha="center", fontsize=7.6, fontweight="bold", color="#222222")
-    ax.set_xticks(x)
-    ax.set_xticklabels(["DEF\n(Verano)", "MAM\n(Otoño)", "JJA\n(Invierno)", "SON\n(Primav.)"])
-    ax.set_ylim(-0.62, 0.66)
-    ax.set_ylabel("Anomalía media de $T_{\\mathrm{media}}$ (°C)")
-    ax.set_title("(d) Compuesto térmico estacional según fase ENOS")
-    ax.grid(True, axis="y", alpha=0.55)
-    ax.legend(loc="lower left", ncol=3, fontsize=7.0)
+    ax2 = ax.twinx()
+    mos = m26["month"].values
+    ax.bar(mos - 0.20, m26["sen_t_anom"], width=0.36, color=C_TEAL, alpha=0.85, label="SENAMHI 9 est. (Ene–Jun)")
+    ax.bar(mos + 0.20, m26["merra_t_anom"], width=0.36, color="#E67E22", alpha=0.82, label="MERRA-2 SCZ (Ene–Nov)")
+    ax.plot(mos, m26["slvr_t_anom"], color=C_DARK, lw=1.8, marker="o", ms=3.5, label="Viru Viru METAR (Ene–15 dic)")
+    ax.axhline(0, color="#444444", lw=0.8)
+    ax2.plot(mos, m26["oni"], color=C_RED, lw=2.2, ls="--", marker="s", ms=4.0, label="ONI 2026 (hasta SON: +2.73)")
+    ax2.axhline(0.5, color=C_RED, ls=":", lw=0.8, alpha=0.6)
+    ax.set_xticks(mos)
+    ax.set_xticklabels([m[0] for m in MONTHS_ES], fontsize=8.0)
+    ax.set_ylim(-2.1, 3.4)
+    ax2.set_ylim(-1.2, 3.4)
+    ax.set_xlabel("Mes de 2026")
+    ax.set_ylabel("Anomalía de temperatura 2026 (°C)")
+    ax2.set_ylabel("Índice ONI (°C)", color=C_RED)
+    ax.set_title("(d) Seguimiento mensual 2026 y desarrollo de El Niño")
+    ax.grid(True, alpha=0.45)
+    h1, l1 = ax.get_legend_handles_labels()
+    h2, l2 = ax2.get_legend_handles_labels()
+    ax.legend(h1 + h2, l1 + l2, loc="upper left", fontsize=6.9)
 
     fig.savefig(FIG_DIR / "fig09_indices_climaticos_enos.png")
     plt.close(fig)

@@ -24,6 +24,7 @@ OUT.mkdir(parents=True, exist_ok=True)
 KT_TO_MS = 0.514444
 NORMAL_START, NORMAL_END = 1991, 2020
 STUDY_START, STUDY_END = 1980, 2025
+MAX_YEAR = 2026
 
 STATIONS = [
     {"key": "trompillo", "name": "El Trompillo", "short": "Trompillo", "qc": "111152", "iem": ["SLET"], "gsod": "85245099999_SLET", "region": "Llanura Central"},
@@ -137,14 +138,13 @@ def process_senamhi_daily() -> tuple[pd.DataFrame, pd.DataFrame]:
         p = DATA / "qcdata_aux" / f"{st['qc']}.txt"
         df = pd.read_csv(p, sep="\t", header=None, names=["year", "month", "day", "prcp", "tmax", "tmin"])
         df["date"] = pd.to_datetime(dict(year=df.year, month=df.month, day=df.day))
-        df = df[(df["date"] >= "1980-01-01") & (df["date"] <= "2025-12-31")].copy()
+        df = df[(df["date"] >= "1980-01-01") & (df["date"] <= "2026-07-24")].copy()
         df = df.drop_duplicates(subset=["date"]).sort_values("date").reset_index(drop=True)
 
         for col in ["prcp", "tmax", "tmin"]:
             df[col] = pd.to_numeric(df[col], errors="coerce")
             df.loc[df[col] <= -99.0, col] = np.nan
 
-        n_total = len(df)
         # QC checks
         n_neg_p = int((df["prcp"] < 0).sum())
         n_hi_p = int((df["prcp"] > 400).sum())
@@ -170,15 +170,17 @@ def process_senamhi_daily() -> tuple[pd.DataFrame, pd.DataFrame]:
         df["station"] = st["key"]
         df["season"] = df["month"].map(MONTH_TO_SEASON)
 
+        sub80 = df[(df["year"] >= STUDY_START) & (df["year"] <= STUDY_END)]
         sub91 = df[(df["year"] >= NORMAL_START) & (df["year"] <= NORMAL_END)]
         qc_logs.append({
             "station": st["key"],
             "name": st["name"],
-            "n_days_80_25": n_total,
-            "pct_prcp_80_25": round(df["prcp"].notna().mean() * 100, 1),
-            "pct_tmax_80_25": round(df["tmax"].notna().mean() * 100, 1),
-            "pct_tmin_80_25": round(df["tmin"].notna().mean() * 100, 1),
-            "pct_tmean_80_25": round(df["tmean"].notna().mean() * 100, 1),
+            "n_days_80_25": len(sub80),
+            "n_days_2026": int((df["year"] == 2026).sum()),
+            "pct_prcp_80_25": round(sub80["prcp"].notna().mean() * 100, 1),
+            "pct_tmax_80_25": round(sub80["tmax"].notna().mean() * 100, 1),
+            "pct_tmin_80_25": round(sub80["tmin"].notna().mean() * 100, 1),
+            "pct_tmean_80_25": round(sub80["tmean"].notna().mean() * 100, 1),
             "pct_prcp_91_20": round(sub91["prcp"].notna().mean() * 100, 1),
             "pct_tmean_91_20": round(sub91["tmean"].notna().mean() * 100, 1),
             "flags_range_inv": n_neg_p + n_hi_p + n_range_tx + n_range_tn + n_inv,
@@ -297,8 +299,8 @@ def process_iem_metar() -> tuple[pd.DataFrame, pd.DataFrame, pd.DataFrame]:
         df["hour"] = df["valid_bot"].dt.hour
         df["season"] = df["month"].map(MONTH_TO_SEASON)
 
-        # Restrict climatological stats to 1980-2025 (complete years)
-        sub = df[(df["year"] >= STUDY_START) & (df["year"] <= STUDY_END)].copy()
+        # Include full available METAR record (1980-2026 through Dec 15, 2026)
+        sub = df[(df["year"] >= STUDY_START) & (df["year"] <= MAX_YEAR)].copy()
         night_pct = sub["hour"].isin([0, 1, 2, 3, 4, 5, 22, 23]).mean() * 100.0 if len(sub) else 0.0
         calm_pct = (sub["wspd_ms"] < 0.5).mean() * 100.0 if sub["wspd_ms"].notna().any() else np.nan
         # Vector mean wind
@@ -371,8 +373,8 @@ def process_iem_metar() -> tuple[pd.DataFrame, pd.DataFrame, pd.DataFrame]:
                 slvr_h["season"] = slvr_h["month"].map(MONTH_TO_SEASON)
                 slvr_h.to_parquet(OUT / "slvr_hourly_qc.parquet")
 
-                # Diurnal cycle by season & annual (1985-2025)
-                s85 = slvr_h[(slvr_h["year"] >= 1985) & (slvr_h["year"] <= 2025)]
+                # Diurnal cycle by season & annual (1985-2026)
+                s85 = slvr_h[(slvr_h["year"] >= 1985) & (slvr_h["year"] <= MAX_YEAR)]
                 for grp_name, gdf in [("Anual", s85)] + [(s, s85[s85["season"] == s]) for s in ["DEF", "MAM", "JJA", "SON"]]:
                     for hr, hgrp in gdf.groupby("hour"):
                         # Vector wind components
@@ -449,9 +451,9 @@ def aggregate_senamhi_monthly_annual(daily: pd.DataFrame) -> tuple[pd.DataFrame,
     monthly["prcp_anom"] = monthly["prcp"] - monthly["prcp_norm"]
     monthly.to_csv(OUT / "senamhi_monthly_anomalies.csv", index=False)
 
-    # Annual aggregation (require >= 10 valid months for temp; 12/12 for precip sum!)
+    # Annual aggregation (complete years 1980-2025; require >= 10 valid months for temp; 12/12 for precip sum!)
     a_rows = []
-    for (st, yr), g in monthly.groupby(["station", "year"]):
+    for (st, yr), g in monthly[monthly["year"] <= STUDY_END].groupby(["station", "year"]):
         tx = g["tmax"].mean() if g["tmax"].notna().sum() >= 10 else np.nan
         tn = g["tmin"].mean() if g["tmin"].notna().sum() >= 10 else np.nan
         tm = g["tmean"].mean() if g["tmean"].notna().sum() >= 10 else np.nan
@@ -554,7 +556,8 @@ def aggregate_senamhi_monthly_annual(daily: pd.DataFrame) -> tuple[pd.DataFrame,
 
 
 def compute_etccdi_indices(daily: pd.DataFrame) -> tuple[pd.DataFrame, pd.DataFrame]:
-    """Compute annual ETCCDI climate extreme indices (1980-2025) for the 9 SENAMHI stations."""
+    """Compute annual ETCCDI climate extreme indices (1980-2025 complete years) for the 9 SENAMHI stations."""
+    daily = daily[daily["year"] <= STUDY_END].copy()
     # Base-period 1991-2020 calendar-month 90th percentile of Tmax and 10th percentile of Tmin
     base = daily[(daily["year"] >= NORMAL_START) & (daily["year"] <= NORMAL_END)]
     tx90_thr = base.groupby(["station", "month"])["tmax"].quantile(0.90).rename("tx90_thr")
@@ -608,22 +611,31 @@ def process_merra2_regional_and_points(senamhi_m: pd.DataFrame, senamhi_d: pd.Da
     scz_geoms = [shape(ft["geometry"]) for ft in gj["features"] if "santa cruz" in ft["properties"].get("shapeName", "").lower()]
     scz_poly = unary_union(scz_geoms)
 
-    # 1. Regional monthly grid (1981-2025)
+    # 1. Regional monthly grid (1981-2025 + provisional Jan-Nov 2026)
     params = ["T2M", "T2M_MAX", "T2M_MIN", "PRECTOTCORR", "WS10M", "WD10M", "RH2M"]
     grid_records = {}
     for p in params:
         raw = json.loads((EXT / "merra2_regional" / f"scz_{p}_1981_2025.json").read_text())
+        raw26_p = EXT / "merra2_regional" / f"scz_{p}_2026.json"
+        raw26 = json.loads(raw26_p.read_text()) if raw26_p.exists() else {"features": []}
+        map26 = {
+            (round(ft["geometry"]["coordinates"][1], 4), round(ft["geometry"]["coordinates"][0], 4)): ft["properties"]["parameter"][p]
+            for ft in raw26.get("features", [])
+        }
         for ft in raw["features"]:
             lon, lat, elev = ft["geometry"]["coordinates"]
             key = (round(lat, 4), round(lon, 4))
             if key not in grid_records:
                 inside = scz_poly.contains(Point(lon, lat))
                 grid_records[key] = {"lat": lat, "lon": lon, "elev": elev, "in_scz": inside}
-            grid_records[key][p] = ft["properties"]["parameter"][p]
+            merged_p = dict(ft["properties"]["parameter"][p])
+            if key in map26:
+                merged_p.update(map26[key])
+            grid_records[key][p] = merged_p
 
-    # Build monthly panel for all grid cells
-    ym_keys = [f"{y}{m:02d}" for y in range(1981, 2026) for m in range(1, 13)]
-    days_map = {f"{y}{m:02d}": calendar.monthrange(y, m)[1] for y in range(1981, 2026) for m in range(1, 13)}
+    # Build monthly panel for all grid cells (1981-01 to 2026-11)
+    ym_keys = [f"{y}{m:02d}" for y in range(1981, 2026) for m in range(1, 13)] + [f"2026{m:02d}" for m in range(1, 12)]
+    days_map = {k: calendar.monthrange(int(k[:4]), int(k[4:]))[1] for k in ym_keys}
 
     cell_clim_rows = []
     scz_monthly_accum = []
@@ -704,8 +716,9 @@ def process_merra2_regional_and_points(senamhi_m: pd.DataFrame, senamhi_d: pd.Da
     scz_m["season"] = scz_m["month"].map(MONTH_TO_SEASON)
     scz_m.to_csv(OUT / "merra2_scz_monthly.csv", index=False)
 
-    # Annual Santa Cruz MERRA-2 series & anomalies wrt 1991-2020
-    scz_a = scz_m.groupby("year").agg(
+    # Annual Santa Cruz MERRA-2 series (complete years 1981-2025) & anomalies wrt 1991-2020
+    scz_m_full = scz_m[scz_m["year"] <= 2025]
+    scz_a = scz_m_full.groupby("year").agg(
         t2m=("t2m", "mean"), prcp=("prcp", "sum"), wspd=("wspd", "mean"), rh=("rh", "mean"),
     ).reset_index()
     n91 = scz_a[(scz_a["year"] >= 1991) & (scz_a["year"] <= 2020)]
@@ -713,6 +726,13 @@ def process_merra2_regional_and_points(senamhi_m: pd.DataFrame, senamhi_d: pd.Da
     scz_a["prcp_anom_mm"] = scz_a["prcp"] - n91["prcp"].mean()
     scz_a["prcp_anom_pct"] = scz_a["prcp_anom_mm"] / n91["prcp"].mean() * 100.0
     scz_a.to_csv(OUT / "merra2_scz_annual.csv", index=False)
+
+    # Also compute monthly MERRA-2 anomalies wrt 1991-2020 (including Jan-Nov 2026!)
+    scz_m91 = scz_m[(scz_m["year"] >= 1991) & (scz_m["year"] <= 2020)].groupby("month")[["t2m", "prcp", "wspd", "rh"]].mean().reset_index()
+    scz_m_an = scz_m.merge(scz_m91, on="month", suffixes=("", "_norm"))
+    scz_m_an["t2m_anom"] = scz_m_an["t2m"] - scz_m_an["t2m_norm"]
+    scz_m_an["prcp_anom_pct"] = (scz_m_an["prcp"] - scz_m_an["prcp_norm"]) / scz_m_an["prcp_norm"] * 100.0
+    scz_m_an.to_csv(OUT / "merra2_scz_monthly.csv", index=False)
 
     # 2. Point-to-station daily & monthly validation (1981-2025)
     val_rows = []
@@ -889,15 +909,16 @@ def compute_regional_series_and_enso(senamhi_m: pd.DataFrame, senamhi_a: pd.Data
     reg_m["prcp_anom_pct"] = (reg_m["prcp"] - reg_m["prcp_m_norm"]) / reg_m["prcp_m_norm"] * 100.0
     reg_m.to_csv(OUT / "regional_senamhi_monthly.csv", index=False)
 
-    # ENSO (NOAA CPC ONI) seasonal & monthly teleconnection (1980-2025)
+    # ENSO (NOAA CPC ONI) seasonal & monthly teleconnection (1980-2026)
     oni = pd.read_csv(EXT / "oni.csv")
-    oni = oni[(oni["year"] >= 1980) & (oni["year"] <= 2025)].copy()
+    oni = oni[(oni["year"] >= 1980) & (oni["year"] <= 2026)].copy()
     m_oni = reg_m.merge(oni[["year", "month", "oni"]], on=["year", "month"], how="inner")
 
-    # Seasonal DJF (Dec of y-1, Jan y, Feb y), MAM, JJA, SON
+    # Seasonal DJF (Dec of y-1, Jan y, Feb y), MAM, JJA, SON (includes DEF & MAM 2026!)
     m_oni["season"] = m_oni["month"].map(MONTH_TO_SEASON)
     m_oni["seas_year"] = np.where(m_oni["month"] == 12, m_oni["year"] + 1, m_oni["year"])
     seas = m_oni.groupby(["seas_year", "season"]).agg(
+        n_m=("tmean_anom", lambda s: int(s.notna().sum())),
         tmean_anom=("tmean_anom", "mean"),
         tmax_anom=("tmax_anom", "mean"),
         tmin_anom=("tmin_anom", "mean"),
@@ -905,9 +926,75 @@ def compute_regional_series_and_enso(senamhi_m: pd.DataFrame, senamhi_a: pd.Data
         prcp_anom_pct=("prcp_anom_pct", "mean"),
         oni=("oni", "mean"),
     ).reset_index()
-    seas = seas[(seas["seas_year"] >= 1980) & (seas["seas_year"] <= 2025)]
+    seas = seas[(seas["seas_year"] >= 1980) & (seas["seas_year"] <= 2026) & (seas["n_m"] == 3)]
     seas["phase"] = np.where(seas["oni"] >= 0.5, "El Niño", np.where(seas["oni"] <= -0.5, "La Niña", "Neutro"))
     seas.to_csv(OUT / "enso_seasonal_senamhi.csv", index=False)
+
+    # Annual ENSO phase tag (using peak austral summer/autumn DJF-JFM + OND-NDJ, or mean ONI)
+    oni_yr = oni.groupby("year").agg(
+        oni_mean=("oni", "mean"),
+        oni_max=("oni", "max"),
+        oni_min=("oni", "min"),
+        oni_def=("oni", lambda s: s.iloc[0] if len(s) else np.nan),
+    ).reset_index()
+    # Classify year by dominant ENSO phase (|mean| or DEF/SON peak >= 0.5)
+    oni_yr["phase_yr"] = np.where(
+        (oni_yr["oni_mean"] >= 0.45) | (oni_yr["oni_max"] >= 1.0), "El Niño",
+        np.where((oni_yr["oni_mean"] <= -0.45) | (oni_yr["oni_min"] <= -1.0), "La Niña", "Neutro"),
+    )
+    oni_yr.to_csv(OUT / "oni_annual_summary.csv", index=False)
+
+    # ENSO modulation of Viru Viru (SLVR 24h) wind speed, NW-N SALLJ & S-SE surazo frequency (1985-2026)
+    slvr = pd.read_parquet(OUT / "slvr_hourly_qc.parquet")
+    slvr["is_nw"] = (slvr["wspd_ms"] >= 0.5) & ((slvr["drct"] >= 292.5) | (slvr["drct"] <= 22.5))
+    slvr["is_s"] = (slvr["wspd_ms"] >= 0.5) & (slvr["drct"] >= 135.0) & (slvr["drct"] <= 202.5)
+    slvr_m = slvr[(slvr["year"] >= 1985) & (slvr["year"] <= 2026)].groupby(["year", "month"]).agg(
+        tmpc=("tmpc", "mean"), wspd=("wspd_ms", "mean"),
+        pct_nw=("is_nw", lambda s: s.mean() * 100.0),
+        pct_s=("is_s", lambda s: s.mean() * 100.0),
+    ).reset_index()
+    slvr_m["season"] = slvr_m["month"].map(MONTH_TO_SEASON)
+    slvr_oni = slvr_m.merge(oni[["year", "month", "oni"]], on=["year", "month"], how="inner")
+    slvr_oni["phase"] = np.where(slvr_oni["oni"] >= 0.5, "El Niño", np.where(slvr_oni["oni"] <= -0.5, "La Niña", "Neutro"))
+    ew_rows = []
+    for s in ["DEF", "MAM", "JJA", "SON"]:
+        sub = slvr_oni[slvr_oni["season"] == s]
+        en = sub[sub["phase"] == "El Niño"]
+        ne = sub[sub["phase"] == "Neutro"]
+        ln = sub[sub["phase"] == "La Niña"]
+        _, p_nw = stats.ttest_ind(en["pct_nw"], ln["pct_nw"], equal_var=False)
+        _, p_s = stats.ttest_ind(en["pct_s"], ln["pct_s"], equal_var=False)
+        _, p_ws = stats.ttest_ind(en["wspd"], ln["wspd"], equal_var=False)
+        ew_rows.append({
+            "season": s,
+            "n_en": len(en), "n_ne": len(ne), "n_ln": len(ln),
+            "ws_en": round(float(en["wspd"].mean()), 2), "ws_ln": round(float(ln["wspd"].mean()), 2), "p_ws": round(float(p_ws), 4),
+            "nw_en": round(float(en["pct_nw"].mean()), 1), "nw_ne": round(float(ne["pct_nw"].mean()), 1), "nw_ln": round(float(ln["pct_nw"].mean()), 1), "p_nw": round(float(p_nw), 4),
+            "s_en": round(float(en["pct_s"].mean()), 1), "s_ne": round(float(ne["pct_s"].mean()), 1), "s_ln": round(float(ln["pct_s"].mean()), 1), "p_s": round(float(p_s), 4),
+        })
+    pd.DataFrame(ew_rows).to_csv(OUT / "enso_wind_slvr.csv", index=False)
+
+    # 2026 Monthly Monitoring Table (SENAMHI Jan-Jun + MERRA-2 Jan-Nov + SLVR Jan-Dec + ONI)
+    slvr_n91 = slvr_m[(slvr_m["year"] >= 1991) & (slvr_m["year"] <= 2020)].groupby("month")[["tmpc", "wspd"]].mean().reset_index()
+    slvr_26 = slvr_m[slvr_m["year"] == 2026].merge(slvr_n91, on="month", suffixes=("_26", "_norm"))
+    slvr_26["slvr_t_anom"] = slvr_26["tmpc_26"] - slvr_26["tmpc_norm"]
+    slvr_26["slvr_ws_anom"] = slvr_26["wspd_26"] - slvr_26["wspd_norm"]
+
+    mer_m = pd.read_csv(OUT / "merra2_scz_monthly.csv")
+    mer_26 = mer_m[mer_m["year"] == 2026][["month", "t2m_anom", "prcp_anom_pct", "wspd"]].rename(
+        columns={"t2m_anom": "merra_t_anom", "prcp_anom_pct": "merra_p_anom_pct", "wspd": "merra_wspd"}
+    )
+    sen_26 = reg_m[reg_m["year"] == 2026][["month", "tmean_anom", "prcp_anom_pct"]].rename(
+        columns={"tmean_anom": "sen_t_anom", "prcp_anom_pct": "sen_p_anom_pct"}
+    )
+    oni_26 = oni[oni["year"] == 2026][["month", "oni"]]
+
+    mon26 = pd.DataFrame({"month": range(1, 13)})
+    mon26 = mon26.merge(oni_26, on="month", how="left")
+    mon26 = mon26.merge(sen_26, on="month", how="left")
+    mon26 = mon26.merge(mer_26, on="month", how="left")
+    mon26 = mon26.merge(slvr_26[["month", "slvr_t_anom", "slvr_ws_anom", "pct_nw", "pct_s"]], on="month", how="left")
+    mon26.to_csv(OUT / "monitoring_2026.csv", index=False)
 
     enso_stats = []
     for s in ["DEF", "MAM", "JJA", "SON"]:

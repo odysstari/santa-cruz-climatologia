@@ -104,26 +104,37 @@ def fetch_merra2_regional() -> None:
         out = out_dir / f"scz_{p}_1981_2025.json"
         if out.exists():
             print(f"  [skip] {out.name}")
-            continue
-        print(f"  Fetching {p}...")
-        data = get_json(
-            "https://power.larc.nasa.gov/api/temporal/monthly/regional",
-            params={
-                "parameters": p,
-                "community": "RE",
-                "longitude-min": -65.0,
-                "longitude-max": -57.2,
-                "latitude-min": -20.8,
-                "latitude-max": -13.2,
-                "start": 1981,
-                "end": 2025,
-                "format": "JSON",
-            },
-            timeout=120,
-        )
-        out.write_text(json.dumps(data))
-        print(f"    -> {len(data.get('features', []))} grid cells")
-        time.sleep(0.5)
+        else:
+            print(f"  Fetching {p} (1981-2025)...")
+            data = get_json(
+                "https://power.larc.nasa.gov/api/temporal/monthly/regional",
+                params={
+                    "parameters": p, "community": "RE",
+                    "longitude-min": -65.0, "longitude-max": -57.2,
+                    "latitude-min": -20.8, "latitude-max": -13.2,
+                    "start": 1981, "end": 2025, "format": "JSON",
+                },
+                timeout=120,
+            )
+            out.write_text(json.dumps(data))
+            time.sleep(0.5)
+        out26 = out_dir / f"scz_{p}_2026.json"
+        if out26.exists():
+            print(f"  [skip] {out26.name}")
+        else:
+            print(f"  Fetching {p} (2026 provisional)...")
+            data26 = get_json(
+                "https://power.larc.nasa.gov/api/temporal/monthly/regional",
+                params={
+                    "parameters": p, "community": "RE",
+                    "longitude-min": -65.0, "longitude-max": -57.2,
+                    "latitude-min": -20.8, "latitude-max": -13.2,
+                    "start": 2026, "end": 2026, "format": "JSON",
+                },
+                timeout=120,
+            )
+            out26.write_text(json.dumps(data26))
+            time.sleep(0.4)
 
 
 def fetch_merra2_daily_stations() -> None:
@@ -134,24 +145,39 @@ def fetch_merra2_daily_stations() -> None:
         out = out_dir / f"{st['key']}_1981_2025.json"
         if out.exists():
             print(f"  [skip] {out.name}")
-            continue
-        print(f"  Fetching {st['name']} ({st['lat']}, {st['lon']})...")
-        data = get_json(
-            "https://power.larc.nasa.gov/api/temporal/daily/point",
-            params={
-                "parameters": "T2M,T2M_MAX,T2M_MIN,PRECTOTCORR,WS10M,WD10M,RH2M",
-                "community": "RE",
-                "longitude": st["lon"],
-                "latitude": st["lat"],
-                "start": "19810101",
-                "end": "20251231",
-                "time-standard": "LST",
-                "format": "JSON",
-            },
-            timeout=120,
-        )
-        out.write_text(json.dumps(data))
-        time.sleep(0.4)
+        else:
+            print(f"  Fetching {st['name']} (1981-2025)...")
+            data = get_json(
+                "https://power.larc.nasa.gov/api/temporal/daily/point",
+                params={
+                    "parameters": "T2M,T2M_MAX,T2M_MIN,PRECTOTCORR,WS10M,WD10M,RH2M",
+                    "community": "RE",
+                    "longitude": st["lon"], "latitude": st["lat"],
+                    "start": "19810101", "end": "20251231",
+                    "time-standard": "LST", "format": "JSON",
+                },
+                timeout=120,
+            )
+            out.write_text(json.dumps(data))
+            time.sleep(0.4)
+        out26 = out_dir / f"{st['key']}_2026.json"
+        if out26.exists():
+            print(f"  [skip] {out26.name}")
+        else:
+            print(f"  Fetching {st['name']} (2026)...")
+            data26 = get_json(
+                "https://power.larc.nasa.gov/api/temporal/daily/point",
+                params={
+                    "parameters": "T2M,T2M_MAX,T2M_MIN,PRECTOTCORR,WS10M,WD10M,RH2M",
+                    "community": "RE",
+                    "longitude": st["lon"], "latitude": st["lat"],
+                    "start": "20260101", "end": "20261215",
+                    "time-standard": "LST", "format": "JSON",
+                },
+                timeout=120,
+            )
+            out26.write_text(json.dumps(data26))
+            time.sleep(0.3)
 
 
 def fetch_merra2_hourly_ecoregions() -> None:
