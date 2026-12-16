@@ -1,0 +1,40 @@
+{
+  "regional_senamhi": {
+    "senamhi_9st_tmean_91_20": 24.67,
+    "senamhi_9st_prcp_91_20": 1111.1,
+    "trend_tmean_dec": 0.189,
+    "trend_tmean_p": 1e-05,
+    "trend_tmax_dec": 0.334,
+    "trend_tmax_p": 0.0,
+    "trend_tmin_dec": 0.12,
+    "trend_tmin_p": 0.00587,
+    "trend_prcp_dec_mm": -86.0,
+    "trend_prcp_p": 0.0001,
+    "reg_warmest_yr": 2023,
+    "reg_warmest_anom": 1.26,
+    "reg_coldest_yr": 1992,
+    "reg_coldest_anom": -0.81,
+    "reg_wettest_yr": 1982,
+    "reg_wettest_pct": 54.7,
+    "reg_driest_yr": 2024,
+    "reg_driest_pct": -38.4
+  },
+  "merra2_scz": {
+    "n_cells_in_scz": 100,
+    "scz_t2m_91_20": 25.66,
+    "scz_t2m_min_cell": 17.65,
+    "scz_t2m_max_cell": 27.71,
+    "scz_prcp_91_20": 1127.7,
+    "scz_prcp_min_cell": 778.4,
+    "scz_prcp_max_cell": 1773.8,
+    "scz_wspd_91_20": 2.48,
+    "scz_merra_trend_t2m_dec": 0.295,
+    "scz_merra_trend_t2m_p": 0.0,
+    "scz_merra_trend_prcp_dec": -90.6,
+    "scz_merra_trend_prcp_p": 0.0,
+    "scz_dt2m_shift_mean": 0.75,
+    "scz_dprcp_pct_shift_mean": -17.4,
+    "lapse_rate_merra_c_per_km": -5.77,
+    "lapse_rate_merra_r2": 0.935
+  }
+}

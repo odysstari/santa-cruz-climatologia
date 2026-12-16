@@ -1,0 +1,10 @@
+station,name,n_days_80_25,pct_prcp_80_25,pct_tmax_80_25,pct_tmin_80_25,pct_tmean_80_25,pct_prcp_91_20,pct_tmean_91_20,flags_range_inv,flags_zero_artifact
+trompillo,El Trompillo,16675,99.4,99.4,99.2,98.7,99.5,98.7,0,0
+camiri,Camiri,16128,99.4,99.2,98.7,98.1,99.5,98.6,0,0
+concepcion,Concepción,16352,99.4,92.9,98.5,92.1,99.7,98.3,0,0
+puertosuarez,Puerto Suárez,16205,98.5,97.8,97.9,96.1,99.4,97.6,0,0
+robore,Roboré,16297,99.5,98.6,99.1,98.0,99.6,98.3,0,0
+sanignacio,San Ignacio de Velasco,16514,99.5,98.2,98.0,97.4,99.7,98.7,0,0
+sanjavier,San Javier,16294,99.4,97.2,97.3,96.3,99.6,98.2,0,0
+sanjose,San José de Chiquitos,15925,99.6,90.7,93.8,90.2,99.6,94.6,0,2
+sanmatias,San Matías,14327,99.3,97.1,98.4,96.1,99.6,97.2,0,0

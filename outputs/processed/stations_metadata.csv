@@ -1,0 +1,13 @@
+key,name,short,region,qc_id,iem_id,gsod_id,lat,lon,alt_qc,alt_iem,alt_srtm,alt_m
+trompillo,El Trompillo,Trompillo,Llanura Central,111152,SLET,85245099999,-17.805,-63.1781,413.0,414.0,417.0,413.0
+viruviru,Viru Viru,Viru Viru,Llanura Central,,SLVR,85244099999,-17.6448,-63.1354,,373.0,371.0,373.0
+camiri,Camiri,Camiri,Chaco / Subandino,111114,SLCA,85315099999,-20.0067,-63.5258,810.0,798.0,792.0,810.0
+concepcion,Concepción,Concepción,Chiquitanía,111119,SLCP,85196099999,-16.1383,-62.0275,497.0,497.0,497.0,497.0
+puertosuarez,Puerto Suárez,Pto. Suárez,Pantanal,111133,SLPS,85289099999,-18.9789,-57.8192,234.0,135.0,128.0,135.0
+robore,Roboré,Roboré,Chiquitanía / Pantanal,111137,SLRB,85268099999,-18.3302,-59.7634,267.0,284.0,266.0,267.0
+sanignacio,San Ignacio de Velasco,San Ignacio,Chiquitanía,111140,SLSI/SLSV,85207099999,-16.3817,-60.9619,413.0,413.0,413.0,413.0
+sanjavier,San Javier,San Javier,Chiquitanía,111141,SLJV,85195099999,-16.2714,-62.4708,234.0,535.0,534.0,535.0
+sanjose,San José de Chiquitos,San José,Chiquitanía,111143,SLJE,85247099999,-17.8325,-60.7442,286.0,284.0,286.0,286.0
+sanmatias,San Matías,San Matías,Pantanal Norte,111144,,85210099999,-16.3317,-58.3992,285.0,,124.0,124.0
+vallegrande,Vallegrande,Vallegrande,Valles Cruceños,,SLVG,85264099999,-18.467,-64.099,,1998.0,1956.0,1998.0
+guarayos,Ascensión de Guarayos,Guarayos,Llanura Norte,,SLAS,85175099999,-15.9319,-63.1561,,249.0,246.0,249.0

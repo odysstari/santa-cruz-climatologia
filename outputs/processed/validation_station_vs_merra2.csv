@@ -1,0 +1,13 @@
+station,name,region,obs_source,alt_obs_m,alt_merra_m,dz_m,r_tmean,r_tmean_anom,bias_tmean,rmse_tmean,bias_tmax,bias_tmin,r_prcp,r_prcp_anom,bias_prcp_mm_mo,rmse_prcp_mm_mo
+trompillo,El Trompillo,Llanura Central,SENAMHI,413.0,488.9,75.9,0.925,0.781,0.2,1.0,0.69,-0.29,0.887,0.843,-19.9,46.2
+viruviru,Viru Viru,Llanura Central,GSOD,373.0,342.7,-30.3,0.911,0.771,0.55,1.18,0.3,0.79,,,,
+camiri,Camiri,Chaco / Subandino,SENAMHI,810.0,1202.1,392.1,0.934,0.764,-0.56,1.44,-0.48,-0.61,0.93,0.841,7.2,26.8
+concepcion,Concepción,Chiquitanía,SENAMHI,497.0,434.3,-62.7,0.822,0.757,1.36,1.8,1.13,1.6,0.834,0.667,0.3,48.5
+puertosuarez,Puerto Suárez,Pantanal,SENAMHI,135.0,118.5,-16.5,0.908,0.764,2.01,2.31,2.42,1.57,0.904,0.83,-3.8,35.2
+robore,Roboré,Chiquitanía / Pantanal,SENAMHI,267.0,363.3,96.3,0.937,0.805,0.93,1.33,0.48,1.4,0.923,0.88,-8.0,29.8
+sanignacio,San Ignacio de Velasco,Chiquitanía,SENAMHI,413.0,442.3,29.3,0.839,0.765,1.08,1.62,0.61,1.58,0.942,0.886,4.5,26.2
+sanjavier,San Javier,Chiquitanía,SENAMHI,535.0,382.4,-152.6,0.861,0.752,1.97,2.27,2.14,1.82,0.879,0.769,-10.5,45.4
+sanjose,San José de Chiquitos,Chiquitanía,SENAMHI,286.0,374.8,88.8,0.92,0.774,0.64,1.2,0.24,1.04,0.909,0.845,-4.9,35.3
+sanmatias,San Matías,Pantanal Norte,SENAMHI,124.0,133.4,9.4,0.725,0.732,1.17,2.01,0.51,1.83,0.928,0.797,-9.8,42.1
+vallegrande,Vallegrande,Valles Cruceños,GSOD,1998.0,1830.8,-167.2,0.94,0.756,2.59,2.68,3.79,1.4,,,,
+guarayos,Ascensión de Guarayos,Llanura Norte,GSOD,249.0,257.2,8.2,0.85,0.753,0.96,1.52,0.5,1.43,,,,
