@@ -1,7 +1,7 @@
 """Generate all 10 publication-grade Spanish climatology figures for the
-Santa Cruz Department (Bolivia, 1980-2025) report.
+Santa Cruz Department (Bolivia, 1980-2026) climatology study.
 
-Output: report/figures/fig01_*.png .. fig10_*.png (300 DPI)
+Output: outputs/figures/fig01_*.png .. fig10_*.png (300 DPI)
 """
 from __future__ import annotations
 
@@ -23,7 +23,7 @@ from shapely.ops import unary_union
 ROOT = Path(__file__).resolve().parents[1]
 EXT = ROOT / "data" / "external"
 PROC = ROOT / "outputs" / "processed"
-FIG_DIR = ROOT / "report" / "figures"
+FIG_DIR = ROOT / "outputs" / "figures"
 FIG_DIR.mkdir(parents=True, exist_ok=True)
 
 # Global scientific publication styling
@@ -949,7 +949,7 @@ def main():
     fig08_diurnal_cycle()
     fig09_indices_and_enso()
     fig10_validation()
-    print("All 10 figures generated successfully in report/figures/!")
+    print("All 10 figures generated successfully in outputs/figures/!")
 
 
 if __name__ == "__main__":
